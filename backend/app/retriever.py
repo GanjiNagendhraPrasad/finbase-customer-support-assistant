@@ -2,7 +2,7 @@
 import re
 
 from .embedding_model import generate_embeddings
-from .vector_store import collection
+from . import vector_store
 
 
 def normalize_text(text):
@@ -39,12 +39,7 @@ def normalize_faq(text):
         flags=re.IGNORECASE
     )
 
-    # Remove variable labels such as:
-    # (Wealth product query 62)
-    # (Card operational case 78)
-    # (Payment incident case 71)
-    # (Operational inquiry 61)
-
+    # Remove variable labels.
     text = re.sub(
         r"\s*\([^)]*(?:query|case|inquiry)\s*\d+\)",
         "",
@@ -73,7 +68,6 @@ def normalize_faq(text):
         maxsplit=1
     )[0]
 
-    # Normalize question and answer.
     question_key = normalize_text(question)
     answer_key = normalize_text(answer)
 
@@ -88,9 +82,12 @@ def retrieve_documents(question, top_k=5, candidate_k=50):
     original document text and metadata.
     """
 
+    # Step 1: Generate embedding for the question.
     question_embedding = generate_embeddings([question])
 
-    results = collection.query(
+    # Step 2: Query the CURRENT ChromaDB collection.
+    # Access through vector_store to avoid using a stale reference.
+    results = vector_store.collection.query(
         query_embeddings=question_embedding.tolist(),
         n_results=candidate_k
     )
@@ -102,6 +99,7 @@ def retrieve_documents(question, top_k=5, candidate_k=50):
     metadatas = results["metadatas"][0]
     distances = results["distances"][0]
 
+    # Step 3: Remove duplicate FAQs.
     for index, document in enumerate(documents):
 
         metadata = metadatas[index]

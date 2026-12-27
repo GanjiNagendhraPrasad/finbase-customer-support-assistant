@@ -1,22 +1,29 @@
 
+import os
 import ollama
+
+from dotenv import load_dotenv
+from groq import Groq
 
 from .retriever import retrieve_documents
 
 
-# Ollama model
-MODEL_NAME = "gemma:2b"
+# Load environment variables from project-root .env
+load_dotenv()
 
-# Initial relevance threshold.
-# Lower distance means a closer semantic match.
+# LLM provider: local or groq
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "local").lower()
+
+# Model configurations
+OLLAMA_MODEL = "gemma:2b"
+GROQ_MODEL = "openai/gpt-oss-120b"
+
+# Initial relevance threshold
 MAX_DISTANCE = 0.75
 
 
 def build_context(documents):
-    """
-    Build context from retrieved documents.
-    Include source filename and page number.
-    """
+    """Build context with source filename and page number."""
 
     context_parts = []
 
@@ -41,13 +48,55 @@ Content:
     return "\n\n".join(context_parts)
 
 
-def generate_answer(question):
-    """
-    Retrieve relevant documents and generate
-    a grounded answer using Gemma 2B.
-    """
+def generate_with_ollama(prompt):
+    """Generate an answer using local Ollama."""
 
-    # Step 1: Retrieve relevant documents.
+    response = ollama.chat(
+        model=OLLAMA_MODEL,
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        options={
+            "temperature": 0.1
+        }
+    )
+
+    return response["message"]["content"].strip()
+
+
+def generate_with_groq(prompt):
+    """Generate an answer using Groq cloud API."""
+
+    api_key = os.getenv("GROQ_API_KEY")
+
+    if not api_key:
+        raise ValueError(
+            "GROQ_API_KEY is missing from the .env file."
+        )
+
+    client = Groq(api_key=api_key)
+
+    response = client.chat.completions.create(
+        model=GROQ_MODEL,
+        messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        temperature=0.1
+    )
+
+    return response.choices[0].message.content.strip()
+
+
+def generate_answer(question):
+    """Retrieve documents and generate a grounded answer."""
+
+    # Step 1: Retrieve documents.
     documents = retrieve_documents(
         question,
         top_k=5,
@@ -76,7 +125,7 @@ def generate_answer(question):
     # Step 4: Build context.
     context = build_context(relevant_documents)
 
-    # Step 5: Create the prompt.
+    # Step 5: Build prompt.
     prompt = f"""
 You are FinBase's customer support assistant.
 
@@ -107,26 +156,24 @@ CUSTOMER QUESTION:
 ANSWER:
 """
 
-    # Step 6: Generate answer using Ollama.
     try:
 
-        response = ollama.chat(
-            model=MODEL_NAME,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            options={
-                "temperature": 0.1
-            }
-        )
+        # Step 6: Select LLM provider.
+        if LLM_PROVIDER == "groq":
 
-        answer = response["message"]["content"].strip()
+            answer = generate_with_groq(prompt)
 
-        # Step 7: Apply deterministic wording for
-        # the known zero-balance savings account rule.
+        elif LLM_PROVIDER == "local":
+
+            answer = generate_with_ollama(prompt)
+
+        else:
+
+            raise ValueError(
+                f"Unsupported LLM provider: {LLM_PROVIDER}"
+            )
+
+        # Step 7: Apply deterministic zero-balance wording.
         question_lower = question.lower()
 
         is_savings_balance_question = (
@@ -171,11 +218,14 @@ ANSWER:
 
     except Exception as error:
 
+        # Print actual error in terminal for debugging.
+        print("\nLLM ERROR:", repr(error))
+
         return {
             "answer": (
                 "Unable to generate an answer right now. "
-                "Please check whether Ollama is running "
-                "and the Gemma model is available."
+                "Please check the configured LLM provider "
+                "and its availability."
             ),
             "sources": [],
             "error": str(error)
@@ -185,7 +235,7 @@ ANSWER:
 if __name__ == "__main__":
 
     print("FinBase Customer Support Assistant")
-    print("Using model:", MODEL_NAME)
+    print("LLM Provider:", LLM_PROVIDER)
 
     while True:
 

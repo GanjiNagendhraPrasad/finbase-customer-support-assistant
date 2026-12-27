@@ -1,4 +1,9 @@
 fastapi
-uvicorn
+uvicorn[standard]
 python-dotenv
 pydantic
+pymupdf
+sentence-transformers
+chromadb
+ollama
+groq

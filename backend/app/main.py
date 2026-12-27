@@ -5,6 +5,8 @@ from pydantic import BaseModel
 
 from .answer_generator import generate_answer
 
+from .ingestion import ingest_documents
+from .vector_store import reset_collection
 
 # Initialize FastAPI application
 app = FastAPI(
@@ -26,7 +28,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+@app.on_event("startup")
+def startup_event():
 
+    print("Starting FinBase document ingestion...")
+
+    reset_collection()
+    ingest_documents()
+
+    print("FinBase knowledge base is ready!")
 
 # Request model
 class ChatRequest(BaseModel):
