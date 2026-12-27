@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>FinBase | Customer Support</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <h2>FinBase</h2>
+                <p>Customer Support</p>
+            </div>
+
+            <button id="newChatBtn" class="new-chat-btn">
+                + New Chat
+            </button>
+
+            <div class="sidebar-info">
+                <p>AI-powered assistance</p>
+                <span>Powered by RAG + Gemma 2B</span>
+            </div>
+
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-container">
+
+            <header class="chat-header">
+
+                <div>
+                    <h2>FinBase Assistant</h2>
+                    <p>How can I help you today?</p>
+                </div>
+
+                <span class="status">
+                    <span class="status-dot"></span>
+                    Online
+                </span>
+
+            </header>
+
+            <!-- Chat Messages -->
+            <section id="chatMessages" class="chat-messages">
+
+                <div class="message assistant-message">
+
+                    <div class="avatar">F</div>
+
+                    <div class="message-content">
+                        <p>
+                            Hello! Welcome to FinBase.
+                            I'm your virtual assistant.
+                            Ask me anything about our banking
+                            and financial services.
+                        </p>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Chat Input -->
+            <footer class="chat-input-area">
+
+                <form id="chatForm">
+
+                    <input
+                        type="text"
+                        id="questionInput"
+                        placeholder="Ask your question..."
+                        autocomplete="off"
+                        required
+                    >
+
+                    <button type="submit" id="sendBtn">
+                        Send
+                    </button>
+
+                </form>
+
+                <p class="disclaimer">
+                    AI-generated responses are based on
+                    available FinBase documents.
+                </p>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
